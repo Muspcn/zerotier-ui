@@ -1,0 +1,57 @@
+name: Build & Release
+
+on:
+  push:
+    tags:
+      - 'v*'          # 推送 vX.Y.Z 标签时发布
+  workflow_dispatch:  # 允许手动触发
+
+permissions:
+  contents: write     # 需要创建 release 与上传 asset
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install root deps & build frontend
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+
+      - name: Install server runtime deps
+        run: |
+          cd server
+          npm install --omit=dev --no-audit --no-fund
+          test -d node_modules/hash-wasm || { echo "hash-wasm missing"; exit 1; }
+          cd ..
+
+      - name: Package release archive
+        id: package
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          [ -z "$VERSION" ] && VERSION="dev-$(date +%Y%m%d)"
+          ARCHIVE="zerotier-ui-${VERSION}.tar.gz"
+          mkdir -p release/zerotier-ui
+          cp -r dist release/zerotier-ui/
+          cp -r server release/zerotier-ui/
+          cp -r etc/default.passwd release/zerotier-ui/etc/ 2>/dev/null || { mkdir -p release/zerotier-ui/etc && cp etc/default.passwd release/zerotier-ui/etc/; }
+          tar czf "$ARCHIVE" -C release/zerotier-ui .
+          echo "archive=$ARCHIVE" >> $GITHUB_OUTPUT
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          ls -lh "$ARCHIVE"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: zerotier-ui ${{ steps.package.outputs.version }}
+          tag_name: ${{ github.ref_name }}
+          generate_release_notes: true
+          files: ${{ steps.package.outputs.archive }}
