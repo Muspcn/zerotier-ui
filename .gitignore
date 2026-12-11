@@ -1,0 +1,24 @@
+node_modules/
+dist/
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
+.idea/
+.vite/
+server/data/
+
+# 不提交文档与项目约定文件
+docs/
+AGENTS.md
+
+# 运行时敏感数据：账号、成员备注、证书（default.passwd 是模板，保留）
+etc/passwd
+etc/member-names.json
+etc/tls/*.pem
+
+# 构建产物
+Release/
+Staging/
+*.tar.gz

@@ -1,0 +1,435 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   ZeroTier UI — design tokens
+   Character: calm, exact, instrument-like
+   World: network operations — links, nodes, status lights
+   One neutral ramp (cool graphite) + one signal accent (teal).
+   ============================================================ */
+:root {
+  /* Neutral ramp: cool graphite, light theme */
+  --zt-bg: #f4f6f8;
+  --zt-surface: #ffffff;
+  --zt-raised: #eef1f4;
+  --zt-border: rgba(24, 34, 45, 0.09);
+  --zt-border-strong: rgba(24, 34, 45, 0.14);
+  --zt-text: #1b2229;
+  --zt-text-2: #566069;
+  --zt-muted: #828b94;
+
+  /* Accent: signal teal, from the network-operations world */
+  --zt-accent: #0e7490;
+  --zt-accent-hover: #0b5d73;
+  --zt-accent-soft: #e6f2f5;
+  --zt-accent-line: #c7e0e7;
+
+  /* Semantic, toned into the ramp */
+  --zt-pos: #1f9254;
+  --zt-neg: #d13c3c;
+  --zt-warn: #b26a12;
+
+  /* Layout */
+  --zt-header-h: 64px;
+  --zt-header-h-mobile: 56px;
+  --zt-sidebar-w: 240px;
+  --zt-sidebar-collapsed-w: 64px;
+  --zt-content-max: 1440px;
+
+  /* Type */
+  --zt-font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --zt-font-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, SFMono-Regular,
+    Menlo, Consolas, monospace;
+
+  /* Motion: one curve */
+  --zt-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --zt-fast: 140ms;
+  --zt-enter: 260ms;
+
+  /* ---- Element Plus overrides ---- */
+  --el-color-primary: var(--zt-accent);
+  --el-color-primary-light-3: #569eb1;
+  --el-color-primary-light-5: #87bac8;
+  --el-color-primary-light-7: #b7d5de;
+  --el-color-primary-light-8: #cfe3e9;
+  --el-color-primary-light-9: #e7f1f4;
+  --el-color-primary-dark-2: var(--zt-accent-hover);
+
+  --el-border-radius-base: 8px;
+  --el-border-radius-small: 6px;
+  --el-border-radius-round: 999px;
+
+  --el-border-color: var(--zt-border-strong);
+  --el-border-color-light: var(--zt-border);
+  --el-border-color-lighter: var(--zt-border);
+  --el-border-color-extra-light: var(--zt-border);
+
+  --el-text-color-primary: var(--zt-text);
+  --el-text-color-regular: var(--zt-text-2);
+  --el-text-color-secondary: var(--zt-muted);
+  --el-text-color-placeholder: var(--zt-muted);
+  --el-text-color-disabled: #b7bdc4;
+
+  --el-bg-color: var(--zt-surface);
+  --el-bg-color-page: var(--zt-bg);
+  --el-bg-color-overlay: var(--zt-surface);
+  --el-fill-color-blank: var(--zt-surface);
+  --el-fill-color-light: var(--zt-raised);
+  --el-fill-color-lighter: #f6f8fa;
+  --el-fill-color: #f0f3f6;
+
+  --el-font-family: var(--zt-font-sans);
+  --el-font-size-base: 14px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  color: var(--zt-text);
+  background: var(--zt-bg);
+  font-family: var(--zt-font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- App chrome overrides ---------- */
+.el-header {
+  --el-header-padding: 0 24px;
+}
+
+.el-main {
+  --el-main-padding: 0;
+}
+
+/* ---------- Shared page primitives ---------- */
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.page-title {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.25;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--zt-text);
+}
+
+.page-subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--zt-muted);
+}
+
+/* Section-label sits close to its content, far from the section above */
+.section-label {
+  margin: 32px 0 12px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--zt-muted);
+}
+.section-label:first-child {
+  margin-top: 0;
+}
+
+/* Card: one padding everywhere, soft neutral shadow on light theme */
+.card {
+  background: var(--zt-surface);
+  border: 1px solid var(--zt-border);
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.page-card {
+  background: var(--zt-surface);
+  border: 1px solid var(--zt-border);
+  border-radius: 12px;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* Grid: compact stats in a row above a wide panel */
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.stat-label {
+  color: var(--zt-muted);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+
+.stat-value {
+  margin-top: 8px;
+  font-size: 30px;
+  line-height: 1.1;
+  font-weight: 500;
+  color: var(--zt-text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.stat-value--sm {
+  font-size: 24px;
+}
+
+.stat-change {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--zt-muted);
+}
+
+/* Node identity — the one polished moment on the dashboard */
+.node-hero {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+  background: var(--zt-surface);
+  border: 1px solid var(--zt-border);
+  border-radius: 14px;
+  padding: 24px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.node-hero__address {
+  font-family: var(--zt-font-mono);
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--zt-text);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.node-hero__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--zt-text-2);
+}
+
+.node-hero__meta b {
+  font-weight: 500;
+  color: var(--zt-text);
+  font-family: var(--zt-font-mono);
+}
+
+/* Signature detail: a quiet status dot, used only for real live state */
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--zt-muted);
+}
+.dot--on {
+  background: var(--zt-pos);
+}
+.dot--off {
+  background: var(--zt-muted);
+}
+.dot--warn {
+  background: var(--zt-warn);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--zt-text-2);
+  white-space: nowrap;
+}
+
+.mono {
+  font-family: var(--zt-font-mono);
+  font-variant-numeric: tabular-nums;
+  word-break: break-all;
+  letter-spacing: 0;
+}
+
+/* Quiet meta text, mono where it is an identifier */
+.meta {
+  font-family: var(--zt-font-mono);
+  font-size: 12px;
+  color: var(--zt-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Row used for key/value lines inside panels */
+.kv-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--zt-border);
+  font-size: 14px;
+}
+.kv-row:last-child {
+  border-bottom: none;
+}
+.kv-row__key {
+  color: var(--zt-text-2);
+}
+.kv-row__val {
+  color: var(--zt-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Card panel header, quieter than Element Plus default */
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--zt-border);
+}
+.panel-head__title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--zt-text);
+}
+.panel-body {
+  padding: 20px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Element Plus card: neutral surface, hairline, no heavy shadow */
+.el-card {
+  border: 1px solid var(--zt-border) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+}
+.el-card__header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--zt-border);
+  font-weight: 500;
+}
+.el-card__body {
+  padding: 20px;
+}
+
+/* Tables: calm header, restrained hairlines, aligned numerics */
+.el-table {
+  --el-table-border-color: var(--zt-border);
+  --el-table-header-bg-color: #f7f9fb;
+  --el-table-row-hover-bg-color: #f5f8fa;
+  font-size: 13px;
+}
+.el-table th.el-table__cell {
+  font-weight: 500;
+  color: var(--zt-text-2);
+}
+.el-table .cell {
+  line-height: 20px;
+}
+
+/* Tags: quiet, not glowing pills */
+.el-tag {
+  border-radius: 6px;
+  font-weight: 400;
+}
+
+/* Buttons share the control radius; primary uses the accent */
+.el-button {
+  font-weight: 500;
+}
+.el-button--primary:not(.is-plain):not(.is-text):not(.is-link) {
+  --el-button-bg-color: var(--zt-accent);
+  --el-button-border-color: var(--zt-accent);
+  --el-button-hover-bg-color: var(--zt-accent-hover);
+  --el-button-hover-border-color: var(--zt-accent-hover);
+}
+
+/* Focus ring for keyboard users */
+:focus-visible {
+  outline: 2px solid var(--zt-accent);
+  outline-offset: 2px;
+}
+
+/* One entrance on load, only for the main content */
+.view-enter-active {
+  transition: opacity var(--zt-enter) var(--zt-ease),
+    transform var(--zt-enter) var(--zt-ease);
+}
+.view-leave-active {
+  transition: opacity 120ms var(--zt-ease);
+}
+.view-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+.view-leave-to {
+  opacity: 0;
+}
+
+@media (max-width: 768px) {
+  :root {
+    --zt-header-h: var(--zt-header-h-mobile);
+  }
+  .page-header {
+    margin-bottom: 20px;
+  }
+  .page-title {
+    font-size: 20px;
+  }
+  .stat-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .card-grid {
+    grid-template-columns: 1fr;
+  }
+  .node-hero__address {
+    font-size: 22px;
+  }
+  .el-card__body,
+  .panel-body {
+    padding: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

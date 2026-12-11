@@ -1,0 +1,17 @@
+[Unit]
+Description=ztncui - ZeroTier network controller user interface (zerotier-ui)
+Documentation=https://github.com/key-networks/ztncui
+After=network.target
+
+[Service]
+Type=simple
+User=ztncui
+Group=ztncui
+WorkingDirectory=/opt/key-networks/ztncui
+EnvironmentFile=-/opt/key-networks/ztncui/etc/zerotier-ui.env
+ExecStart=/opt/key-networks/ztncui/start.sh
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

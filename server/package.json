@@ -1,0 +1,13 @@
+{
+  "name": "zerotier-ui-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "zerotier-ui 生产服务器：静态托管、管理接口、ZeroTier API 代理。前端已构建进 dist，运行时仅需 hash-wasm。",
+  "dependencies": {
+    "hash-wasm": "^4.13.0"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  }
+}
