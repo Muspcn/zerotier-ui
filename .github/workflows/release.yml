@@ -1,13 +1,16 @@
 name: Build & Release
 
+# 推送 vX.Y.Z 标签时自动构建前端 + server 运行依赖，打包并发布 GitHub Release。
+# 产物 zerotier-ui-<version>.tar.gz 由 docker-zerotier-planet 的 Dockerfile 直接下载解压。
+
 on:
   push:
     tags:
-      - 'v*'          # 推送 vX.Y.Z 标签时发布
-  workflow_dispatch:  # 允许手动触发
+      - 'v*'          # 例如 v0.1.1
+  workflow_dispatch:  # 手动触发：版本号取 package.json，tag 用 dev-<版本>-<日期>
 
 permissions:
-  contents: write     # 需要创建 release 与上传 asset
+  contents: write     # 创建 Release 与上传 asset
 
 jobs:
   build-release:
@@ -21,10 +24,14 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Install root deps & build frontend
-        run: |
-          npm install --no-audit --no-fund
-          npm run build
+      - name: Install deps
+        run: npm install --no-audit --no-fund
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build frontend
+        run: npm run build
 
       - name: Install server runtime deps
         run: |
@@ -33,25 +40,56 @@ jobs:
           test -d node_modules/hash-wasm || { echo "hash-wasm missing"; exit 1; }
           cd ..
 
+      - name: Resolve version
+        id: version
+        run: |
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            TAG_NAME="${GITHUB_REF_NAME}"
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="${PKG_VERSION}-dev-$(date +%Y%m%d)"
+            TAG_NAME="v${VERSION}"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG_NAME" >> "$GITHUB_OUTPUT"
+          echo "Resolved version: $VERSION, tag: $TAG_NAME (package.json: $PKG_VERSION)"
+
       - name: Package release archive
         id: package
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          [ -z "$VERSION" ] && VERSION="dev-$(date +%Y%m%d)"
+          VERSION="${{ steps.version.outputs.version }}"
           ARCHIVE="zerotier-ui-${VERSION}.tar.gz"
-          mkdir -p release/zerotier-ui
-          cp -r dist release/zerotier-ui/
-          cp -r server release/zerotier-ui/
-          cp -r etc/default.passwd release/zerotier-ui/etc/ 2>/dev/null || { mkdir -p release/zerotier-ui/etc && cp etc/default.passwd release/zerotier-ui/etc/; }
-          tar czf "$ARCHIVE" -C release/zerotier-ui .
-          echo "archive=$ARCHIVE" >> $GITHUB_OUTPUT
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          STAGE="release-stage/zerotier-ui"
+          rm -rf release-stage "$ARCHIVE"
+          mkdir -p "$STAGE/etc"
+
+          # tar 包内平铺 dist/ server/ etc/，与 Dockerfile 的解压目标 /app/zerotier-ui 对齐
+          cp -r dist "$STAGE/dist"
+          cp -r server "$STAGE/server"
+          cp etc/default.passwd "$STAGE/etc/default.passwd"
+          chmod 600 "$STAGE/etc/default.passwd"
+
+          # 校验产物结构，缺一即失败，避免发布不可用镜像
+          for p in dist/index.html server/production.mjs server/lib.mjs server/dotenv.mjs etc/default.passwd; do
+            test -e "$STAGE/$p" || { echo "missing: $p"; exit 1; }
+          done
+          test -d "$STAGE/server/node_modules/hash-wasm" || { echo "hash-wasm missing in package"; exit 1; }
+
+          tar czf "$ARCHIVE" -C "$STAGE" .
+          echo "archive=$ARCHIVE" >> "$GITHUB_OUTPUT"
           ls -lh "$ARCHIVE"
+          echo "--- archive contents (top level) ---"
+          tar tzf "$ARCHIVE" | cut -d/ -f1 | sort -u
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: zerotier-ui ${{ steps.package.outputs.version }}
-          tag_name: ${{ github.ref_name }}
+          name: zerotier-ui ${{ steps.version.outputs.version }}
+          tag_name: ${{ steps.version.outputs.tag }}
           generate_release_notes: true
+          body: |
+            zerotier-ui ${{ steps.version.outputs.version }}
+
+            产物 `zerotier-ui-${{ steps.version.outputs.version }}.tar.gz` 内含平铺的 `dist/`、`server/`、`etc/`，供 docker-zerotier-planet 镜像构建时下载解压使用。
           files: ${{ steps.package.outputs.archive }}

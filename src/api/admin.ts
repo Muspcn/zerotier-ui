@@ -3,6 +3,7 @@ import { ElMessage } from 'element-plus'
 import type {
   AdminMutationResult,
   AdminUserList,
+  DownloadableFile,
   MemberNameMap,
   SessionResponse
 } from '@/types'
@@ -79,3 +80,13 @@ export const setMemberName = (id: string, name: string) =>
 /** 删除成员备注名。 */
 export const deleteMemberName = (id: string) =>
   http.delete<AdminMutationResult>(`/member-names/${encodeURIComponent(id)}`)
+
+/** 列出可下载的 planet / moon 文件。 */
+export const listFiles = () => http.get<DownloadableFile[]>('/files')
+
+/**
+ * 文件下载链接。浏览器直接访问该同源地址即可下载，
+ * 会话 cookie 会自动随请求发送，后端据此鉴权。
+ */
+export const fileDownloadUrl = (name: string) =>
+  `/ui-api/files/${encodeURIComponent(name)}`

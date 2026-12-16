@@ -33,8 +33,19 @@ export function getPaths() {
     dataDir,
     passwdFile: path.join(dataDir, 'passwd'),
     defaultPasswdFile: path.join(dataDir, 'default.passwd'),
-    namesFile: path.join(dataDir, 'member-names.json')
+    namesFile: path.join(dataDir, 'member-names.json'),
+    distDir: resolveDistDir()
   }
+}
+
+/**
+ * 解析 planet / moon 文件目录（docker-zerotier-planet 的 dist 卷）。
+ * - 生产容器：UI 在 /app/zerotier-ui，文件在 /app/dist，即 cwd 的 ../dist
+ * - 可通过 ZTUI_PLANET_DIR 显式覆盖（裸机部署或自定义路径）
+ */
+function resolveDistDir() {
+  if (process.env.ZTUI_PLANET_DIR) return path.resolve(process.env.ZTUI_PLANET_DIR)
+  return path.resolve(process.cwd(), '..', 'dist')
 }
 
 /* ------------------------------ 密码哈希 ------------------------------ */
@@ -116,6 +127,45 @@ export async function ensureSeed(paths) {
 export function send(res, status, body, headers = {}) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', ...headers })
   res.end(JSON.stringify(body))
+}
+
+/** planet 或 moon 文件：planet 以及 <16位十六进制>.moon。 */
+function ALLOWED_FILE(name) {
+  return name === 'planet' || /^[0-9a-fA-F]{16}\.moon$/.test(name)
+}
+
+/**
+ * 列出 dist 目录中的可下载文件，返回 [{ name, kind, size, mtime }]。
+ * kind 为 'planet' 或 'moon'；目录不存在或读取失败时返回空数组。
+ */
+export async function listPlanetFiles(distDir) {
+  let entries
+  try {
+    entries = await fs.readdir(distDir, { withFileTypes: true })
+  } catch {
+    return []
+  }
+  const files = []
+  for (const entry of entries) {
+    if (!entry.isFile() || !ALLOWED_FILE(entry.name)) continue
+    try {
+      const stat = await fs.stat(path.join(distDir, entry.name))
+      files.push({
+        name: entry.name,
+        kind: entry.name === 'planet' ? 'planet' : 'moon',
+        size: stat.size,
+        mtime: stat.mtimeMs
+      })
+    } catch {
+      // 文件可能在读取瞬间被移除，跳过
+    }
+  }
+  // planet 排在前面，moon 按名称排序
+  files.sort((a, b) => {
+    if (a.kind !== b.kind) return a.kind === 'planet' ? -1 : 1
+    return a.name.localeCompare(b.name)
+  })
+  return files
 }
 
 export function readBody(req) {
@@ -205,6 +255,44 @@ export function createAdminApi(paths) {
     // ---- 以下需要登录 ----
     if (!getSession(req)) {
       send(res, 401, { error: '未登录或会话已过期' })
+      return true
+    }
+
+    // ---- planet / moon 文件下载（需登录） ----
+    if (pathname === '/files' && method === 'GET') {
+      send(res, 200, await listPlanetFiles(paths.distDir))
+      return true
+    }
+
+    const fileMatch = pathname.match(/^\/files\/([^/]+)$/)
+    if (fileMatch && method === 'GET') {
+      let name
+      try {
+        name = decodeURIComponent(fileMatch[1])
+      } catch {
+        send(res, 400, { error: '文件名无效' })
+        return true
+      }
+      // 白名单校验：仅允许 planet、*.moon、*.moon 的备份等安全文件名，杜绝路径穿越
+      if (!/^[A-Za-z0-9._-]+$/.test(name) || name.includes('..') || !ALLOWED_FILE(name)) {
+        send(res, 400, { error: '不允许下载该文件' })
+        return true
+      }
+      const target = path.join(paths.distDir, name)
+      try {
+        const stat = await fs.stat(target)
+        if (!stat.isFile()) throw new Error('not a file')
+        const body = await fs.readFile(target)
+        res.writeHead(200, {
+          'Content-Type': 'application/octet-stream',
+          'Content-Disposition': `attachment; filename="${name}"`,
+          'Content-Length': body.length,
+          'Cache-Control': 'no-store'
+        })
+        res.end(body)
+      } catch {
+        send(res, 404, { error: '文件不存在' })
+      }
       return true
     }
 

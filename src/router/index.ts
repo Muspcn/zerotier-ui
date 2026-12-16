@@ -34,6 +34,12 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'nav.moons', icon: 'Moon' }
   },
   {
+    path: '/downloads',
+    name: 'downloads',
+    component: () => import('@/views/Downloads.vue'),
+    meta: { title: 'nav.downloads', icon: 'Download' }
+  },
+  {
     path: '/monitor',
     name: 'monitor',
     component: () => import('@/views/Monitor.vue'),

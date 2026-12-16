@@ -24,3 +24,14 @@ export interface AdminMutationResult {
 
 /** 成员备注名映射（替代 ztncui 的 node-persist）。 */
 export type MemberNameMap = Record<string, string>
+
+/** 可下载文件类型。 */
+export type PlanetFileKind = 'planet' | 'moon'
+
+/** dist 目录中的可下载文件（GET /files）。 */
+export interface DownloadableFile {
+  name: string
+  kind: PlanetFileKind
+  size: number
+  mtime: number
+}

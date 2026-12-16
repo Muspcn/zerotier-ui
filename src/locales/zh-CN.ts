@@ -5,6 +5,7 @@ export default {
     networks: '网络管理',
     networkDetail: '网络详情',
     moons: 'Moon 管理',
+    downloads: '文件下载',
     monitor: '运行监控',
     users: '用户管理',
     changePassword: '修改密码',
@@ -118,6 +119,23 @@ export default {
     updatedAt: '更新时间',
     addTitle: '添加 Moon',
     seed: 'Moon seed'
+  },
+  downloads: {
+    title: '文件下载',
+    subtitle: '下载 planet 与 moon 文件并分发给客户端',
+    tip: '客户端需替换为此处下载的 planet 才能接入自建 Planet；moon 文件按需使用。下载链接仅登录后可访问，请勿公开传播。',
+    name: '文件名',
+    type: '类型',
+    size: '大小',
+    updatedAt: '更新时间',
+    planet: 'Planet',
+    moon: 'Moon',
+    download: '下载',
+    copyLink: '复制链接',
+    started: '已开始下载 {name}',
+    copied: '链接已复制',
+    copyFailed: '复制失败，请手动复制链接',
+    empty: '暂无可下载文件，请确认服务端 dist 目录已生成 planet / moon'
   },
   monitor: {
     title: '运行监控',

@@ -5,6 +5,7 @@ export default {
     networks: 'Networks',
     networkDetail: 'Network detail',
     moons: 'Moons',
+    downloads: 'Downloads',
     monitor: 'Monitor',
     users: 'Users',
     changePassword: 'Change password',
@@ -118,6 +119,23 @@ export default {
     updatedAt: 'Updated at',
     addTitle: 'Add moon',
     seed: 'Moon seed'
+  },
+  downloads: {
+    title: 'Downloads',
+    subtitle: 'Download planet and moon files and distribute them to clients',
+    tip: 'Clients must use the planet downloaded here to join the self-hosted Planet; moon files are optional. Download links require login — do not share them publicly.',
+    name: 'File name',
+    type: 'Type',
+    size: 'Size',
+    updatedAt: 'Updated at',
+    planet: 'Planet',
+    moon: 'Moon',
+    download: 'Download',
+    copyLink: 'Copy link',
+    started: 'Downloading {name}',
+    copied: 'Link copied',
+    copyFailed: 'Failed to copy, please copy the link manually',
+    empty: 'No files available. Make sure the server has generated planet / moon in the dist directory.'
   },
   monitor: {
     title: 'Monitor',
